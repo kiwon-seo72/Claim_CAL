@@ -1,0 +1,38 @@
+name: Knowledge tests
+on:
+  pull_request:
+    paths:
+      - 'knowledge*.py'
+      - 'app.py'
+      - 'tests/**'
+      - '.github/workflows/knowledge-tests.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: claim_kb_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d claim_kb_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:test-only@localhost:5432/claim_kb_test
+      CLAIM_KB_TEST_DB: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'openai>=2,<3' 'SQLAlchemy>=2,<3' 'psycopg[binary]>=3.2,<4'
+      - run: python -m compileall -q app.py knowledge.py knowledge_ui.py
+      - run: python -m unittest discover -s tests -v

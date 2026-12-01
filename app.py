@@ -12,10 +12,11 @@ from html import escape
 import streamlit as st
 from storage import initialize, list_cases, create_case, save_case, add_document, list_documents, get_document, save_analysis
 from analysis import MAX_BYTES, extract_text, analyze_document
+from knowledge_ui import render as render_knowledge, render_references
 
 
 st.set_page_config(page_title="보상 분석 | Case Workspace", page_icon="📋", layout="wide", initial_sidebar_state="expanded")
-PAGES = ["대시보드", "문서 업로드", "보장 분석", "예상 보험금", "진행 관리", "리포트"]
+PAGES = ["대시보드", "문서 업로드", "보장 분석", "예상 보험금", "진행 관리", "리포트", "판례 · 약관 검색"]
 DEFAULT_ROWS = [
     {"담보 항목": "골절진단비", "상태": "가능", "판정 사유": "진단서·영상 소견 확인 필요", "예상액(만원)": 300, "확정성": "예시"},
     {"담보 항목": "상해수술비", "상태": "가능", "판정 사유": "수술 기록 확인 필요", "예상액(만원)": 800, "확정성": "예시"},
@@ -132,6 +133,10 @@ with new_col:
                 else:
                     st.warning("고객명과 사고·상병을 입력하세요.")
 
+if st.session_state.page == "판례 · 약관 검색":
+    render_knowledge(st.session_state.case_id if cases else None)
+    st.stop()
+
 if not cases:
     current_page = st.session_state.page
     st.subheader(current_page)
@@ -247,6 +252,7 @@ elif page == "리포트":
     st.dataframe(rows, hide_index=True, width='stretch')
     st.write(f"**검토 대상 금액 합계:** {money(estimate)}")
     st.write(f"**담당자 메모:** {notes or '입력 없음'}")
+    render_references(case_id)
     st.caption("예상액은 시연용 가정이며 실제 보험금 지급 여부와 금액은 약관 및 증빙 심사에 따릅니다.")
     st.download_button("CSV 리포트 다운로드", data=csv_report(case, rows).encode("utf-8"),
                        file_name=f"case_{case_id:04d}_report.csv", mime="text/csv")
